@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday Sayang! 💖</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&family=Pacifico&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #ffe4e6; /* rose-100 */
+            overflow: hidden; /* Prevent scrolling */
+            touch-action: manipulation; /* Improve touch response */
+        }
+        .font-handwriting {
+            font-family: 'Pacifico', cursive;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+        .fade-out {
+            animation: fadeOut 0.5s ease-out forwards;
+        }
+        .bounce {
+            animation: bounce 2s infinite;
+        }
+        .float-up {
+            position: absolute;
+            bottom: -100px;
+            animation: floatUp 15s linear infinite;
+            opacity: 0.7;
+            z-index: 0;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes fadeOut {
+            from { opacity: 1; transform: scale(1); }
+            to { opacity: 0; transform: scale(0.98); }
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(-5%); }
+            50% { transform: translateY(0); }
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.8; }
+            90% { opacity: 0.8; }
+            100% { transform: translateY(-120vh) rotate(360deg); opacity: 0; }
+        }
+        
+        /* Keypad Styles */
+        .keypad-btn {
+            @apply bg-white/50 backdrop-blur-sm active:bg-white/80 transition-all duration-100 rounded-2xl shadow-sm text-xl font-bold text-rose-600 flex items-center justify-center h-14 w-full select-none cursor-pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col items-center justify-center relative text-rose-900 selection:bg-rose-200">
+
+    <!-- Background Music -->
+    <audio id="bgMusic" loop preload="auto">
+        <source src="music.mp3" type="audio/mpeg">
+        Your browser does not support the audio element.
+    </audio>
+
+
+    <!-- Floating Elements Container (Step 9) -->
+    <div id="floatingContainer" class="absolute inset-0 pointer-events-none overflow-hidden hidden"></div>
+
+    <!-- Main Content Area -->
+    <div id="app" class="w-full max-w-md h-full flex flex-col items-center justify-center p-6 relative z-10">
+        <!-- Content injected by render() -->
+    </div>
+
+    <script>
+        // ==========================================
+        // CONFIGURATION
+        // ==========================================
+        const CONFIG = {
+            pinCode: "310103", // DDMMYY
+            musicVolume: 0.5,
+            finalMessage: `You are one of the best things that ever happened in my life. 
+Thank you for being you, for staying, for loving me the way you do. 
+I hope today reminds you how deeply loved you are — not just today, but always 💕
+Happy Birthday Sayangku! 🎂✨`,
+            images: {
+                lockScreen: "lock.webp",
+                wrongPin: "fail.gif",
+                greeting: "hai.gif",
+                readyCheck: "pemanasan.gif",
+                sadReject: "sad.gif",
+                reveal: "birthday.gif",
+                romantic: "romantic.gif",
+                suspense: "suspense.gif",
+                photo1: "1.jpg",
+                photo2: "2.jpeg",
+                photo3: "3.jpeg",
+                links: "link.webp",
+                final: "assets/images/143c55ff29b040b6b873dbb5a32dfaa9.png"
+            },
+            links: {
+                spotify: "https://open.spotify.com/playlist/49pbLA9M4CDbNovuFPuIYT?si=c585acb637ef4f68",
+                tiktok: "https://vt.tiktok.com/ZSaCndJ8j/"
+            }
+        };
+
+        // ==========================================
+        // STATE MANAGEMENT
+        // ==========================================
+        const state = {
+            step: 1,
+            pinInput: "",
+            photoIndex: 0,
+            musicStarted: false,
+            floatingInterval: null,
+            typingTimeout: null
+        };
+
+        const app = document.getElementById('app');
+        const bgMusic = document.getElementById('bgMusic');
+        const floatingContainer = document.getElementById('floatingContainer');
+
+        // ==========================================
+        // CORE RENDERER
+        // ==========================================
+        function render() {
+            // Cleanup previous state
+            if (state.floatingInterval) clearInterval(state.floatingInterval);
+            if (state.typingTimeout) clearTimeout(state.typingTimeout);
+            floatingContainer.innerHTML = '';
+            floatingContainer.classList.add('hidden');
+
+            // Clear Container
+            app.innerHTML = '';
+
+            // Route to Step
+            switch(state.step) {
+                case 1: renderLockScreen(); break;
+                case 2: renderGreeting(); break;
+                case 3: renderReadyCheck(); break;
+                case 3.5: renderSadReject(); break;
+                case 4: renderReveal(); break;
+                case 5: renderRomantic(); break;
+                case 6: renderSuspense(); break;
+                case 7: renderPhotoGallery(); break;
+                case 8: renderLinks(); break;
+                case 9: renderFinalMessage(); break;
+                default: console.error("Unknown step");
+            }
+        }
+
+        // ==========================================
+        // STEP 1: LOCK SCREEN (Strict DOM Control)
+        // ==========================================
+        function renderLockScreen() {
+            const el = document.createElement('div');
+            el.className = 'flex flex-col items-center w-full max-w-xs fade-in';
+            el.innerHTML = `
+                <img id="lockImg" src="${CONFIG.images.lockScreen}" class="w-40 h-40 object-cover rounded-full shadow-lg mb-6 border-4 border-white bounce">
+                <h1 id="lockTitle" class="text-xl font-bold text-center mb-2">Haiii asayaaanggg 🥺💖</h1>
+                <p id="lockSubtitle" class="text-md text-center text-rose-700 mb-6">Sebelum mulai… coba tebak dulu kodenya dong. Masa iya lupa sih~</p>
+                
+                <!-- Input Display -->
+                <div id="pinDisplay" class="flex gap-2 mb-6 h-6">
+                    ${_getPinDots()}
+                </div>
+
+                <!-- Keypad -->
+                <div class="grid grid-cols-3 gap-4 w-full select-none max-w-[280px] justify-items-center">
+                    ${[1,2,3,4,5,6,7,8,9].map(n => `<div class="keypad-btn active:scale-95 text-xl" onclick="handlePinInput('${n}')">${n}</div>`).join('')}
+                    <div class="w-full"></div>
+                    <div class="keypad-btn active:scale-95" onclick="handlePinInput('0')">0</div>
+                    <div class="keypad-btn text-rose-400 active:scale-95" onclick="handlePinInput('del')">⌫</div>
+                </div>
+
+                <p class="text-xs text-rose-500 mt-8 italic">clue : ulang tahun kamu sendiri 😝</p>
+            `;
+            app.appendChild(el);
+        }
+
+        function _getPinDots() {
+            return Array(6).fill(0).map((_, i) => `
+                <div class="w-4 h-4 rounded-full border-2 border-rose-400 ${i < state.pinInput.length ? 'bg-rose-500' : 'bg-white'} transition-all duration-200"></div>
+            `).join('');
+        }
+
+        function handlePinInput(key) {
+            // Start music on first interaction
+            if (!state.musicStarted) {
+                bgMusic.volume = CONFIG.musicVolume;
+                bgMusic.play().catch(() => {});
+                state.musicStarted = true;
+            }
+
+            // Update State
+            if (key === 'del') {
+                state.pinInput = state.pinInput.slice(0, -1);
+            } else if (state.pinInput.length < 6) {
+                state.pinInput += key;
+            }
+
+            // DOM Update ONLY (No Re-render)
+            const display = document.getElementById('pinDisplay');
+            if (display) display.innerHTML = _getPinDots();
+
+            // Validation
+            if (state.pinInput.length === 6) {
+                if (state.pinInput === CONFIG.pinCode) {
+                    setTimeout(() => {
+                        state.step = 2;
+                        render();
+                    }, 300);
+                } else {
+                    // Wrong PIN UI Update
+                    const img = document.getElementById('lockImg');
+                    const title = document.getElementById('lockTitle');
+                    const sub = document.getElementById('lockSubtitle');
+                    
+                    if (img) img.src = CONFIG.images.wrongPin;
+                    if (title) title.innerText = "Ih kok salah 😭";
+                    if (sub) sub.innerText = "Masa tanggal penting aja lupa sih… coba lagi yaaa 🥹";
+                    
+                    // Reset Input after delay
+                    setTimeout(() => {
+                        state.pinInput = "";
+                        if (display) display.innerHTML = _getPinDots();
+                    }, 1000);
+                }
+            }
+        }
+
+        // ==========================================
+        // STEP 2: GREETING
+        // ==========================================
+        function renderGreeting() {
+            const el = document.createElement('div');
+            el.className = 'flex flex-col items-center text-center fade-in';
+            el.innerHTML = `
+                <img src="${CONFIG.images.greeting}" class="w-64 h-64 object-cover rounded-2xl shadow-xl mb-6">
+                <h1 class="text-3xl font-bold mb-8 font-handwriting text-rose-600">Haiiii cantikkkk 💕</h1>
+                <button onclick="setStep(3)" class="bg-rose-500 text-white px-8 py-3 rounded-full font-bold shadow-lg hover:bg-rose-600 transition-transform hover:scale-105 active:scale-95">
+                    hai juga 😳
+                </button>
+            `;
+            app.appendChild(el);
+        }
+
+        // ==========================================
+        // STEP 3: READY CHECK
+        // ==========================================
+        function renderReadyCheck() {
+            const el = document.createElement('div');
+            el.className = 'flex flex-col items-center text-center fade-in';
+            el.innerHTML = `
+                <img src="${CONFIG.images.readyCheck}" class="w-64 h-64 object-cover rounded-2xl shadow-xl mb-6 border-4 border-white">
+                <p class="text-text-xl font-bold mb-8 text-rose-800">Pemanasan dulu yaaa sebelum lanjut<br>Udah siap belom nihh?😉</p>
+                <div class="flex gap-4">
+                    <button onclick="setStep(4)" class="bg-rose-500 text-white px-6 py-3 rounded-full font-bold shadow-lg hover:bg-rose-600 transition-transform hover:scale-105">
+                        Iyaa dong 💕
+                    </button>
+                    <button onclick="setStep(3.5)" class="bg-white text-rose-500 border-2 border-rose-200 px-6 py-3 rounded-full font-bold shadow-sm hover:bg-rose-50 transition-transform hover:scale-105">
+                        Nggaa 😒
+                    </button>
+                </div>
+            `;
+            app.appendChild(el);
+        }
+
+        function renderSadReject() {
+            const el = document.createElement('div');
+            el.className = 'flex flex-col items-center text-center fade-in';
+            el.innerHTML = `
+                <img src="${CONFIG.images.sadReject}" class="w-64 h-64 object-cover rounded-2xl shadow-xl mb-6 border-4 border-white grayscale">
+                <h1 class="text-xl font-bold mb-2 text-rose-800">Ohhh gituuu…</h1>
+                <p class="text-md text-rose-600 mb-8">Udah ga sayang yaaa sekarang 🥺💔</p>
+                <button onclick="setStep(3)" class="bg-rose-500 text-white px-8 py-3 rounded-full font-bold shadow-lg hover:bg-rose-600 transition-transform hover:scale-105">
+                    Becanda kok, balikk 🥺
+                </button>
+            `;
+            app.appendChild(el);
+        }
+
+        // ==========================================
+        // STEP 4: REVEAL
+        // ==========================================
+        function renderReveal() {
+            const el = document.createElement('div');
+            el.className = 'flex flex-col items-center text-center fade-in';
+            el.innerHTML = `
+                <img src="${CONFIG.images.reveal}" class="w-64 h-64 object-cover rounded-2xl shadow-xl mb-6 border-4 border-white bounce">
+                <h1 class="text-2xl font-bold mb-2 text-rose-600">Today you officially turn 23 and somehow you just get cuter every year 🤗☺️</h1>
+                <h2 class="text-3xl font-handwriting font-bold mb-8 text-rose-500">Happy Birthday Sayanggg 💖</h2>
+                <button onclick="setStep(5)" class="bg-rose-500 text-white px-8 py-3 rounded-full font-bold shadow-lg hover:bg-rose-600 transition-transform hover:scale-105 animate-pulse">
+                    buka di sini 🎁
+                </button>
+            `;
+            app.appendChild(el);
+        }
+
+        // ==========================================
+        // STEP 5: ROMANTIC
+        // ==========================================
+        function renderRomantic() {
+            const el = document.createElement('div');
+            el.className = 'flex flex-col items-center text-center fade-in';
+            el.innerHTML = `
+                <img src="${CONFIG.images.romantic}" class="w-64 h-64 object-cover rounded-2xl shadow-xl mb-6 border-4 border-white">
+                <div class="bg-white/60 backdrop-blur-sm p-6 rounded-xl shadow-sm mb-8 border border-rose-100">
+                    <p class="text-lg font-serif italic text-rose-800 leading-relaxed">
+                        "Every day with you feels special,<br>
+                        but today is extra special<br>
+                        because you were born 💕"
+                    </p>
+                </div>
+                <button onclick="setStep(6)" class="bg-rose-500 text-white px-8 py-3 rounded-full font-bold shadow-lg hover:bg-rose-600 transition-transform hover:scale-105">
+                    I have something for you 💌
+                </button>
+            `;
+            app.appendChild(el);
+        }
+
+        // ==========================================
+        // STEP 6: SUSPENSE
+        // ==========================================
+        function renderSuspense() {
+            const el = document.createElement('div');
+            el.className = 'flex flex-col items-center text-center fade-in';
+            el.innerHTML = `
+                <img src="${CONFIG.images.suspense}" class="w-64 h-64 object-cover rounded-2xl shadow-xl mb-6 border-4 border-white">
+                <p class="text-lg font-bold mb-8 text-rose-800">Aku udah nyiapin sesuatu buat kamu…<br>Liatnya pelan-pelan yaaa 😚</p>
+                <button onclick="setStep(7)" class="bg-rose-500 text-white px-8 py-3 rounded-full font-bold shadow-lg hover:bg-rose-600 transition-transform hover:scale-105">
+                    lanjuttt 👀
+                </button>
+            `;
+            app.appendChild(el);
+        }
+
+        // ==========================================
+        // STEP 7: PHOTO GALLERY (Strict DOM Control)
+        // ==========================================
+        const PHOTOS = [
+            { id: 'photo1', text: "Di foto ini kamu keliatan cantik banget \nSenyumnya tuh bikin aku jatuh cinta lagi dan lagi 😘💕" },
+            { id: 'photo2', text: "Kalau yang ini favorit aku banget.\nTatapan mata kamu tuh selalu bikin tenang 🥺✨" },
+            { id: 'photo3', text: "Apapun gayanya, kamu selalu sempurna di mata aku☺️😉" }
+        ];
+
+        function renderPhotoGallery() {
+            const current = PHOTOS[state.photoIndex];
+            const el = document.createElement('div');
+            el.className = 'flex flex-col items-center text-center fade-in w-full';
+            el.innerHTML = `
+                <div class="relative w-72 h-80 mb-6 group">
+                    <div class="absolute inset-0 bg-rose-200 rounded-2xl transform rotate-3 group-hover:rotate-6 transition-transform"></div>
+                    <img id="galleryImg" src="${CONFIG.images[current.id]}" class="absolute inset-0 w-full h-full object-cover rounded-2xl shadow-xl border-4 border-white transform -rotate-3 group-hover:rotate-0 transition-transform">
+                </div>
+                
+                <div class="h-24 flex items-center justify-center mb-6 px-4">
+                    <p id="galleryText" class="text-md font-bold text-rose-800 whitespace-pre-line">${current.text}</p>
+                </div>
+
+                <div class="flex gap-4 w-full justify-center">
+                    <button id="prevBtn" onclick="navPhoto(-1)" class="bg-white text-rose-500 border-2 border-rose-200 px-6 py-2 rounded-full font-bold shadow-sm hover:bg-rose-50 ${state.photoIndex === 0 ? 'hidden' : ''}">
+                        ← Back
+                    </button>
+                    
+                    <button onclick="navPhoto(1)" class="bg-rose-500 text-white px-6 py-2 rounded-full font-bold shadow-lg hover:bg-rose-600 flex-1 max-w-[150px]">
+                        ${state.photoIndex < PHOTOS.length - 1 ? 'Next →' : 'Lanjuttt 💖'}
+                    </button>
+                </div>
+            `;
+            app.appendChild(el);
+        }
+
+        function navPhoto(dir) {
+            const newIndex = state.photoIndex + dir;
+            if (newIndex >= 0 && newIndex < PHOTOS.length) {
+                const img = document.getElementById('galleryImg');
+                const text = document.getElementById('galleryText');
+                const prevBtn = document.getElementById('prevBtn');
+
+                // Add fade-out class
+                if (img) img.classList.add('fade-out');
+                if (text) text.classList.add('fade-out');
+
+                // Wait for animation
+                setTimeout(() => {
+                    state.photoIndex = newIndex;
+                    const current = PHOTOS[state.photoIndex];
+
+                    if (img) {
+                        img.src = CONFIG.images[current.id];
+                        img.classList.remove('fade-out');
+                        img.classList.add('fade-in');
+                        // Remove fade-in after animation to allow re-triggering
+                        setTimeout(() => img.classList.remove('fade-in'), 500);
+                    }
+                    
+                    if (text) {
+                        text.innerText = current.text;
+                        text.classList.remove('fade-out');
+                        text.classList.add('fade-in');
+                        setTimeout(() => text.classList.remove('fade-in'), 500);
+                    }
+
+                    if (prevBtn) prevBtn.classList.toggle('hidden', state.photoIndex === 0);
+                }, 500); // Match CSS animation duration
+
+            } else if (newIndex >= PHOTOS.length) {
+                setStep(8);
+            }
+        }
+
+        // ==========================================
+        // STEP 8: LINKS
+        // ==========================================
+        function renderLinks() {
+            const el = document.createElement('div');
+            el.className = 'flex flex-col items-center text-center fade-in';
+            el.innerHTML = `
+                <img src="${CONFIG.images.links}" class="w-64 h-64 object-cover rounded-2xl shadow-xl mb-6 border-4 border-white">
+                <p class="text-lg font-bold mb-6 text-rose-800">Aku juga buatin ini buat kamu 🎶💃<br>Kalau kangen aku, buka yang ini yaa 💕</p>
+                
+                <div class="flex flex-col gap-4 w-full max-w-xs mb-8">
+                    <a href="${CONFIG.links.spotify}" target="_blank" class="flex items-center justify-center gap-3 bg-[#1DB954] text-white px-6 py-3 rounded-xl font-bold shadow-md hover:opacity-90 transition-transform hover:scale-105">
+                        Spotify Playlist
+                    </a>
+                    <a href="${CONFIG.links.tiktok}" target="_blank" class="flex items-center justify-center gap-3 bg-black text-white px-6 py-3 rounded-xl font-bold shadow-md hover:opacity-90 transition-transform hover:scale-105">
+                        TikTok Video
+                    </a>
+                </div>
+
+                <button onclick="setStep(9)" class="bg-rose-500 text-white px-8 py-3 rounded-full font-bold shadow-lg hover:bg-rose-600 transition-transform hover:scale-105">
+                    lanjut lagiii 😚
+                </button>
+            `;
+            app.appendChild(el);
+        }
+
+        // ==========================================
+        // STEP 9: FINAL MESSAGE
+        // ==========================================
+        function renderFinalMessage() {
+            // Start Floating Animations
+            floatingContainer.classList.remove('hidden');
+            startFloating();
+
+            const el = document.createElement('div');
+            el.className = 'flex flex-col items-center text-center fade-in w-full h-full justify-center';
+            el.innerHTML = `
+                <h1 class="text-4xl font-handwriting font-bold text-rose-600 mb-8 drop-shadow-sm">Happy Birthday, my loveee 💖🎂</h1>
+                
+                <div class="bg-white/70 backdrop-blur-sm p-8 rounded-2xl shadow-xl border-2 border-rose-200 w-full max-w-md relative overflow-hidden">
+                    <p id="typingText" class="text-lg text-rose-800 leading-relaxed font-medium min-h-[200px] text-left"></p>
+                </div>
+
+                <button id="restartBtn" onclick="restart()" class="mt-8 bg-rose-500 text-white px-8 py-3 rounded-full font-bold shadow-lg hover:bg-rose-600 transition-transform hover:scale-105 opacity-0 pointer-events-none">
+                    ulang dari awal lagi 💖
+                </button>
+            `;
+            app.appendChild(el);
+
+            // Typing Logic
+            let i = 0;
+            const text = CONFIG.finalMessage;
+            const target = document.getElementById('typingText');
+            
+            function type() {
+                if (i < text.length) {
+                    target.innerHTML += text.charAt(i) === '\n' ? '<br>' : text.charAt(i);
+                    i++;
+                    state.typingTimeout = setTimeout(type, 50);
+                } else {
+                    const btn = document.getElementById('restartBtn');
+                    if (btn) {
+                        btn.classList.remove('opacity-0', 'pointer-events-none');
+                        btn.classList.add('fade-in');
+                    }
+                }
+            }
+            type();
+        }
+
+        function startFloating() {
+            const emojis = ['🎈', '💖', '🎂', '🕯️', '🌸', '✨'];
+            state.floatingInterval = setInterval(() => {
+                const el = document.createElement('div');
+                el.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+                el.className = 'float-up text-4xl';
+                el.style.left = Math.random() * 100 + 'vw';
+                el.style.animationDuration = (Math.random() * 5 + 10) + 's';
+                floatingContainer.appendChild(el);
+                
+                // Self-cleanup
+                setTimeout(() => el.remove(), 15000);
+            }, 800);
+        }
+
+        // ==========================================
+        // UTILS
+        // ==========================================
+        function setStep(s) {
+            state.step = s;
+            render();
+        }
+
+        function restart() {
+            state.step = 1;
+            state.pinInput = "";
+            state.photoIndex = 0;
+            render();
+        }
+
+        // Init
+        render();
+
+    </script>
+</body>
+</html>
